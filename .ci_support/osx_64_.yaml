@@ -21,7 +21,7 @@ cxx_compiler_version:
 hdrhistogram_c:
 - 0.12.1
 libdeflate:
-- '1.26'
+- '1.27'
 libhwy:
 - '1.4'
 libwebp_base:

@@ -1,7 +1,7 @@
 brotli:
 - '1.2'
 c_compiler:
-- vs2022
+- vs
 c_compiler_version:
 - '2022'
 c_stdlib:
@@ -11,13 +11,13 @@ channel_sources:
 channel_targets:
 - conda-forge main
 cxx_compiler:
-- vs2022
+- vs
 cxx_compiler_version:
 - '2022'
 hdrhistogram_c:
 - 0.12.1
 libdeflate:
-- '1.26'
+- '1.27'
 libhwy:
 - '1.4'
 libsqlite:
