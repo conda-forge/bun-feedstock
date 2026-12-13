@@ -5,10 +5,13 @@ cxx_compiler:
   - clangxx  # [unix]
   - vs2022   # [win]
 # https://github.com/oven-sh/bun/blob/9484218ba455ba591ebf75ad4fca98b012f3dd13/CONTRIBUTING.md?plain=1#L93
-c_compiler_version:    # [unix]
-- 21                   # [unix]
-cxx_compiler_version:  # [unix]
-- 21                   # [unix]
+# The VS 2022 activation packages use MSVC versions (19.x), not product years.
+c_compiler_version:
+  - 21                 # [unix]
+  - '19.44'            # [win]
+cxx_compiler_version:
+  - 21                 # [unix]
+  - '19.44'            # [win]
 # https://github.com/oven-sh/bun/blob/b7475d87689307c8f0c4f008e878f4b5fb0cd7da/cmake/tools/SetupMacSDK.cmake#L1
 c_stdlib_version:      # [osx]
 - 13.0                 # [osx]

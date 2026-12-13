@@ -1,5 +1,6 @@
 context:
   version: "1.4.2"
+  rust_nightly: "1.99.0.dev20260811"
 
 package:
   name: bun
@@ -58,8 +59,9 @@ requirements:
   build:
     - ${{ compiler('c') }}
     - ${{ compiler('cxx') }}
-    # nightly rust from conda-forge/label/rust_dev (see conda_build_config.yaml)
+    # Last known-good nightly for Bun 1.4.2; newer nightlies changed allocator_api.
     - ${{ compiler('rust') }}
+    - rust ==${{ rust_nightly }}
     - ${{ stdlib('c') }}
     - if: linux
       then:
@@ -84,7 +86,7 @@ requirements:
         # BoringSSL's and libjpeg-turbo's x64 assembly
         - nasm
         # the Windows .bin/ shim is built with -Zbuild-std
-        - rust-src
+        - rust-src ==${{ rust_nightly }}
     - ninja
     - perl
     - pkg-config
