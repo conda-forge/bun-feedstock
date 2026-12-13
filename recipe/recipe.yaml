@@ -135,8 +135,9 @@ tests:
         # Force the standalone graph to outgrow the 16 KiB Mach-O placeholder.
         - |
           awk 'BEGIN { printf "console.log(\""; for (i = 0; i < 32768; i++) printf "x"; print "\".length)" }' > standalone.ts
-        - bun build --compile --target=bun standalone.ts --outfile standalone
-        - test "$(./standalone)" = 32768
+        # The generated Mach-O inherits Bun's @loader_path/../lib rpath.
+        - bun build --compile --target=bun standalone.ts --outfile "${PREFIX}/bin/bun-standalone-smoke-test"
+        - test "$("${PREFIX}/bin/bun-standalone-smoke-test")" = 32768
 
 about:
   homepage: https://bun.sh
