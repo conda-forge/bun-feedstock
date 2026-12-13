@@ -17,6 +17,7 @@ source:
       - 0006-Use-the-macOS-SDK-from-the-conda-build-environment.patch
       - 0007-Allow-linking-selected-dependencies-from-the-system.patch
       - 0008-Set-the-build-revision-to-a-placeholder.patch
+      - 0009-Fix-native-macOS-standalone-compilation.patch
   - if: build_platform == "osx-64"
     then:
       url: https://github.com/oven-sh/bun/releases/download/bun-v${{ version }}/bun-darwin-x64.zip
@@ -51,7 +52,7 @@ source:
     file_name: simdutf-LICENSE-APACHE
 
 build:
-  number: 1
+  number: 2
 
 requirements:
   build:
@@ -126,6 +127,14 @@ tests:
       - bunx --version
       # simple smoke test
       - bunx cowsay hello
+  - if: osx
+    then:
+      script:
+        # Force the standalone graph to outgrow the 16 KiB Mach-O placeholder.
+        - |
+          awk 'BEGIN { printf "console.log(\""; for (i = 0; i < 32768; i++) printf "x"; print "\".length)" }' > standalone.ts
+        - bun build --compile --target=bun standalone.ts --outfile standalone
+        - test "$(./standalone)" = 32768
 
 about:
   homepage: https://bun.sh
