@@ -1,9 +1,9 @@
 brotli:
 - '1.2'
 c_compiler:
-- vs2022
+- vs
 c_compiler_version:
-- '19.44'
+- '2022'
 c_stdlib:
 - vs
 channel_sources:
@@ -11,28 +11,24 @@ channel_sources:
 channel_targets:
 - conda-forge main
 cxx_compiler:
-- vs2022
+- vs
 cxx_compiler_version:
-- '19.44'
+- '2022'
 hdrhistogram_c:
 - 0.12.1
 libdeflate:
 - '1.27'
 libhwy:
 - '1.4'
-libjpeg_turbo:
-- '3'
 libsqlite:
 - '3'
 libwebp_base:
 - '1'
 perl:
 - 5.32.1
-rust_compiler:
-- rust
 target_platform:
 - win-64
 zlib:
 - '1'
 zstd:
-- '1.5'
+- '1.6'

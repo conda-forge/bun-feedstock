@@ -1,6 +1,10 @@
 context:
-  version: "1.4.2"
-  rust_nightly: "1.99.0.dev20260811"
+  version: "1.4.5"
+  # the nightly bun pins in rust-toolchain.toml, as packaged on
+  # conda-forge/label/rust_dev. Later nightlies (from 2026-09-24) drop the
+  # allocator_api feature bun's crates enable, and stable 1.99 lacks
+  # core::mem::type_info::of, so only this one builds bun.
+  rust_nightly: "1.100.0.dev20260915"
 
 package:
   name: bun
@@ -8,41 +12,40 @@ package:
 
 source:
   - url: https://github.com/oven-sh/bun/archive/refs/tags/bun-v${{ version }}.tar.gz
-    sha256: e14670b117d69012d828514d657f0a3133d1c25d13d69461184d05b6a8e9a876
+    sha256: 118dc25c12ec4ef3d95b597866a477079e170a071c79ccebca90954e05b0215e
     patches:
       - 0001-Disable-Werror.patch
       - 0002-Don-t-statically-link-libstdc-and-libgcc.patch
       - 0003-Disable-ld_new.patch
-      - 0004-Use-prebuilt-Rust-std-for-release-builds.patch
-      - 0005-Support-cross-compiling-with-conda-forge-s-compilers.patch
-      - 0006-Use-the-macOS-SDK-from-the-conda-build-environment.patch
-      - 0007-Allow-linking-selected-dependencies-from-the-system.patch
-      - 0008-Set-the-build-revision-to-a-placeholder.patch
-      - 0009-Fix-native-macOS-standalone-compilation.patch
+      - 0004-Support-cross-compiling-with-conda-forge-s-compilers.patch
+      - 0005-Use-the-macOS-SDK-from-the-conda-build-environment.patch
+      - 0006-Allow-linking-selected-dependencies-from-the-system.patch
+      - 0007-Set-the-build-revision-to-a-placeholder.patch
+      - 0008-Fix-native-macOS-standalone-compilation.patch
   - if: build_platform == "osx-64"
     then:
       url: https://github.com/oven-sh/bun/releases/download/bun-v${{ version }}/bun-darwin-x64.zip
-      sha256: 80520d7e17526308c9185d261679ac6d27798d3803a0e9f7ff9121ab8affb012
+      sha256: a4972e778cce4b6a194d7d289f326aa61576d71d80b7a53e9da2f3739566e5fd
       target_directory: bun.native
   - if: build_platform == "osx-arm64"
     then:
       url: https://github.com/oven-sh/bun/releases/download/bun-v${{ version }}/bun-darwin-aarch64.zip
-      sha256: 90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f
+      sha256: b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609cd10
       target_directory: bun.native
   - if: build_platform == "linux-aarch64"
     then:
       url: https://github.com/oven-sh/bun/releases/download/bun-v${{ version }}/bun-linux-aarch64.zip
-      sha256: 54328bbc2d9c8e0c9f892c544d66c57a83b84139e34909e5ee81758f1ac8fda7
+      sha256: 18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84
       target_directory: bun.native
   - if: build_platform == "linux-64"
     then:
       url: https://github.com/oven-sh/bun/releases/download/bun-v${{ version }}/bun-linux-x64-baseline.zip
-      sha256: c678040f14fe0440eb839d37cbd0ce4c051a32da72806ac97de6a6aab6bf728f
+      sha256: dcb23a18a1c2fff12d57bcef696dbbb42eb67fde29f43816ecb595459a24c463
       target_directory: bun.native
   - if: build_platform == "win-64"
     then:
       url: https://github.com/oven-sh/bun/releases/download/bun-v${{ version }}/bun-windows-x64.zip
-      sha256: ce4c17497b2f29712a99d3d53f028de28cd42e3bacb8589599e7f000e49b6405
+      sha256: 815ab45ec7f549abf87e6869584b506eab088e24225683957b7e150b47d6de30
       target_directory: bun.native
   # simdutf is statically linked via the prebuilt WebKit, which doesn't ship its license
   - url: https://raw.githubusercontent.com/simdutf/simdutf/refs/heads/master/LICENSE-MIT
@@ -53,15 +56,25 @@ source:
     file_name: simdutf-LICENSE-APACHE
 
 build:
-  number: 2
+  number: 1
 
 requirements:
   build:
     - ${{ compiler('c') }}
     - ${{ compiler('cxx') }}
-    # Last known-good nightly for Bun 1.4.2; newer nightlies changed allocator_api.
-    - ${{ compiler('rust') }}
-    - rust ==${{ rust_nightly }}
+    # Not ${{ compiler('rust') }}: rust_dev has no activation package for this
+    # nightly, and bun's build drives rustc and cargo itself (target, linker and
+    # CC/CXX for build scripts are set in scripts/build/rust.ts), so the
+    # activation's environment isn't needed.
+    - rust ${{ rust_nightly }}.*
+    - if: target_platform == "linux-aarch64"
+      then:
+        # cross-compiled on linux-64
+        - rust-std-aarch64-unknown-linux-gnu ${{ rust_nightly }}.*
+    # bun's link takes every Rust crate's rlib, std's included, so std is
+    # always built from source with -Zbuild-std, which needs its sources at
+    # $BUN_TOOLCHAIN_RUST/lib/rustlib/src/rust
+    - rust-src ${{ rust_nightly }}.*
     - ${{ stdlib('c') }}
     - if: linux
       then:
@@ -79,17 +92,18 @@ requirements:
     - if: win
       then:
         # clang-cl, lld-link, llvm-lib and llvm-rc; the MSVC headers and
-        # libraries come from the vs2022 compiler activation
-        - clang 21.*
-        - lld 21.*
-        - llvm-tools 21.*
-        # BoringSSL's and libjpeg-turbo's x64 assembly
+        # libraries come from the vs2022 compiler activation. Same LLVM
+        # major as rustc's, see conda_build_config.yaml
+        - clang 23.*
+        - lld 23.*
+        - llvm-tools 23.*
+    - if: x86_64
+      then:
+        # x64 assembly of the vendored libjpeg-turbo and, on Windows, BoringSSL
         - nasm
-        # the Windows .bin/ shim is built with -Zbuild-std
-        - rust-src ==${{ rust_nightly }}
     - ninja
     - perl
-    - pkg-config
+    - pkgconf
   host:
     # unpatched upstream dependencies, used instead of the vendored copies
     # (see BUN_SYSTEM_DEPS in build.sh and build.bat)
@@ -98,12 +112,12 @@ requirements:
     - hdrhistogram-c
     - libdeflate
     - libhwy
-    - libjpeg-turbo
     - libwebp-base
-    - if: unix
-      then:
-        # not available on Windows, vendored there
-        - ls-hpack
+    # ls-hpack stays vendored: bun needs it built with
+    # LSXPACK_MAX_STRLEN=UINT32_MAX, which changes the ABI of
+    # struct lsxpack_header (see build.sh)
+    # libjpeg-turbo stays vendored: bun needs its own patch to it, which adds
+    # tj3BunCompletedWithWarning() (see build.sh)
     - zlib
     - zstd
     - if: not osx
@@ -163,3 +177,4 @@ extra:
     - xhochy
     - pavelzw
     - I-Al-Istannen
+    - zklaus

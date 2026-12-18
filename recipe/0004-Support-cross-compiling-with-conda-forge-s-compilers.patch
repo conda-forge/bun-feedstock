@@ -1,7 +1,7 @@
-From 902c9b37e099161898420e920cd5a3760959bca5 Mon Sep 17 00:00:00 2001
+From 419644d888c4c01c66dbd2d229f533a74ce51b01 Mon Sep 17 00:00:00 2001
 From: Julia Haag <julia.haag@quantco.com>
 Date: Thu, 8 Oct 2026 13:15:22 +0200
-Subject: [PATCH 5/6] Support cross-compiling with conda-forge's compilers
+Subject: [PATCH 4/7] Support cross-compiling with conda-forge's compilers
 
 ---
  scripts/build/config.ts | 5 ++++-
@@ -9,10 +9,10 @@ Subject: [PATCH 5/6] Support cross-compiling with conda-forge's compilers
  2 files changed, 9 insertions(+), 1 deletion(-)
 
 diff --git a/scripts/build/config.ts b/scripts/build/config.ts
-index 671839b7..e7cb8f8e 100644
+index e32ce3113ab..35106cd2566 100644
 --- a/scripts/build/config.ts
 +++ b/scripts/build/config.ts
-@@ -1034,7 +1034,10 @@ export function resolveConfig(partial: PartialConfig, toolchain: Toolchain): Con
+@@ -1183,7 +1183,10 @@ export function resolveConfig(partial: PartialConfig, toolchain: Toolchain): Con
              ? partial.linuxSysroot
              : resolve(cwd, partial.linuxSysroot)
            : detectLinuxGlibcSysroot(arch);
@@ -23,12 +23,12 @@ index 671839b7..e7cb8f8e 100644
 +      if (sysroot !== undefined || (isCross && process.env.BUN_TOOLCHAIN_LLVM === undefined)) {
          crossTarget = `${llvmArch}-linux-gnu`;
          if (sysroot === undefined) {
-           const p = arch === "aarch64" ? "/opt/linux-sysroot-glibc-arm64" : "/opt/linux-sysroot-glibc";
+           const p = locations.glibcSysroot[arch];
 diff --git a/scripts/build/tools.ts b/scripts/build/tools.ts
-index 4aa4474b..75d3d4cf 100644
+index dfdc11780f2..d9f484e07e2 100644
 --- a/scripts/build/tools.ts
 +++ b/scripts/build/tools.ts
-@@ -489,6 +489,11 @@ export function resolveLlvmToolchain(
+@@ -589,6 +589,11 @@ export function resolveLlvmToolchain(
    if (msvcTarget && os !== "windows") {
      hostCc = findLlvmTool("clang", paths, os, { checkVersion: false, required: true })?.path;
      hostCxx = findLlvmTool("clang++", paths, os, { checkVersion: false, required: true })?.path;
