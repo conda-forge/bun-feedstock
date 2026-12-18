@@ -56,7 +56,7 @@ source:
     file_name: simdutf-LICENSE-APACHE
 
 build:
-  number: 2
+  number: 3
   skip:
     - target_platform == "osx-64"
     - target_platform == "linux-aarch64"
