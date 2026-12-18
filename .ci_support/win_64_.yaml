@@ -17,7 +17,7 @@ cxx_compiler_version:
 hdrhistogram_c:
 - 0.12.1
 libdeflate:
-- '1.26'
+- '1.27'
 libhwy:
 - '1.4'
 libsqlite:
@@ -31,4 +31,4 @@ target_platform:
 zlib:
 - '1'
 zstd:
-- '1.5'
+- '1.6'
