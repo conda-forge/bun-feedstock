@@ -1,81 +1,34 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From af10fe8a912a0e3af462b6a5fe1251871ebf89a1 Mon Sep 17 00:00:00 2001
 From: Pavel Zwerschke <pavel.zwerschke@quantco.com>
 Date: Thu, 15 Oct 2026 12:13:21 +0200
-Subject: [PATCH] Allow linking selected dependencies from the system
+Subject: [PATCH 6/7] Allow linking selected dependencies from the system
 
+Rebased onto bun 1.4.4 for conda-forge by Klaus Zimmermann: ls-hpack is
+no longer offered as a system dependency, and the lsquic/lsqpack changes
+that supported it are dropped. bun 1.4.4 compiles its own sources, lsquic
+and lsqpack against lsxpack_header.h with LSXPACK_MAX_STRLEN=UINT32_MAX,
+which widens the length fields of struct lsxpack_header, so a libls-hpack
+built with the default UINT16_MAX (as conda-forge's is) would not be
+ABI-compatible.
 ---
- scripts/build/deps/lsquic.ts | 18 ++++++--
- scripts/build/source.ts      | 90 ++++++++++++++++++++++++++++++++++++
- 2 files changed, 103 insertions(+), 5 deletions(-)
+ scripts/build/source.ts | 92 +++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 92 insertions(+)
 
-diff --git a/scripts/build/deps/lsquic.ts b/scripts/build/deps/lsquic.ts
-index becb1d0a..d2049940 100644
---- a/scripts/build/deps/lsquic.ts
-+++ b/scripts/build/deps/lsquic.ts
-@@ -12,7 +12,7 @@
-  */
- 
- import type { Dependency, DirectBuild } from "../source.ts";
--import { depBuildDir, depSourceDir } from "../source.ts";
-+import { depBuildDir, depSourceDir, isSystemDep } from "../source.ts";
- 
- const LSQUIC_COMMIT = "3181911301b1aa4f54c1ed690901abc674ee08fb";
- 
-@@ -138,15 +138,22 @@ export const lsquic: Dependency = {
-     const zlibBuild = depBuildDir(cfg, "zlib");
-     const zlibSrc = depSourceDir(cfg, "zlib");
-     const needCompatQueue = cfg.abi === "musl";
-+    // With a system ls-hpack, lsqpack.c can't share the .bss Huffman tables
-+    // from the patched lshpack.c and keeps its own. It also needs its own
-+    // xxhash, namespaced so it can't clash with the one libls-hpack exports.
-+    const systemLshpack = isSystemDep("lshpack");
-     const spec: DirectBuild = {
-       kind: "direct",
--      sources: [...liblsquic.map(s => "src/liblsquic/" + s), lsqpackSrc + "/lsqpack.c"],
-+      sources: [
-+        ...liblsquic.map(s => "src/liblsquic/" + s),
-+        lsqpackSrc + "/lsqpack.c",
-+        ...(systemLshpack ? [lsqpackSrc + "/deps/xxhash/xxhash.c"] : []),
-+      ],
-       includes: [
-         "include",
-         "src/liblsquic",
-         boringssl + "/include",
--        lshpackSrc,
--        lshpackSrc + "/deps/xxhash",
-+        ...(systemLshpack ? [lsqpackSrc + "/deps/xxhash"] : [lshpackSrc, lshpackSrc + "/deps/xxhash"]),
-         lsqpackSrc,
-         ...(cfg.windows ? ["wincompat", lsqpackSrc + "/wincompat"] : []),
-         zlibBuild,
-@@ -160,7 +167,7 @@ export const lsquic: Dependency = {
-         // lsqpack.c defaults LS_QPACK_USE_LARGE_TABLES=1 internally; setting
-         // it here is defensive (mirrors lshpack.ts).
-         LS_QPACK_USE_LARGE_TABLES: 1,
--        LS_HPACK_BSS_LARGE_TABLES: 1,
-+        LS_HPACK_BSS_LARGE_TABLES: systemLshpack ? 0 : 1,
-         LSQPACK_ENC_LOGGER_HEADER: "lsquic_qpack_enc_logger.h",
-         LSQPACK_DEC_LOGGER_HEADER: "lsquic_qpack_dec_logger.h",
-         LSQUIC_DEBUG_NEXT_ADV_TICK: 0,
-@@ -174,6 +181,7 @@ export const lsquic: Dependency = {
-         // -w: lsquic emits a lot of -Wsign-compare and -Wunused under -Wall;
-         // upstream builds with -Werror disabled. Treat as a third-party lib.
-         "-w",
-+        ...(systemLshpack ? ["-DXXH_NAMESPACE=LSQPACK_"] : []),
-         // lsquic_logger.h defaults LSQUIC_LOWEST_LOG_LEVEL to LSQ_LOG_DEBUG, so
-         // every LSQ_DEBUG body and format string compiles in: `LSQ_LOG_ENABLED`
-         // then gates on a runtime array lookup the optimizer cannot fold, and
 diff --git a/scripts/build/source.ts b/scripts/build/source.ts
-index e57282be..804d1cf1 100644
+index ee3163e9f42..fa1937d3b9e 100644
 --- a/scripts/build/source.ts
 +++ b/scripts/build/source.ts
-@@ -760,6 +760,84 @@ export function depSource(cfg: Config, dep: Dependency): Source {
+@@ -791,6 +791,86 @@ export function depSource(cfg: Config, dep: Dependency): Source {
    };
  }
  
 +/**
 + * Shared libraries each dep can be replaced with when it is taken from the
 + * system instead of being fetched and built. Only deps without functional
-+ * patches are listed here.
++ * patches are listed here. lshpack is not: bun, lsquic and lsqpack build
++ * against lsxpack_header.h with LSXPACK_MAX_STRLEN=UINT32_MAX (lshpack.ts
++ * lsxpackDefines), which changes the layout of struct lsxpack_header, so a
++ * libls-hpack built with the default UINT16_MAX is not ABI-compatible.
 + */
 +const SYSTEM_DEP_LIBS: Record<string, string[]> = {
 +  brotli: ["brotlienc", "brotlidec", "brotlicommon"],
@@ -84,7 +37,6 @@ index e57282be..804d1cf1 100644
 +  libdeflate: ["deflate"],
 +  "libjpeg-turbo": ["turbojpeg"],
 +  libwebp: ["webpdemux", "webpmux", "webp", "sharpyuv"],
-+  lshpack: ["ls-hpack"],
 +  sqlite: ["sqlite3"],
 +  zlib: ["z"],
 +  zstd: ["zstd"],
@@ -153,7 +105,7 @@ index e57282be..804d1cf1 100644
  /**
   * Resolve a dependency: emit ninja rules for fetch → configure → build,
   * return absolute paths for linking.
-@@ -777,6 +855,10 @@ export function resolveDep(
+@@ -808,6 +888,10 @@ export function resolveDep(
      return null;
    }
  
@@ -164,12 +116,12 @@ index e57282be..804d1cf1 100644
    const source = depSource(cfg, dep);
    const buildSpec = dep.build(cfg);
    const provides = dep.provides(cfg);
-@@ -1581,6 +1663,14 @@ function emitDirect(
+@@ -1558,6 +1642,14 @@ function emitDirect(
    }
  
    const incFlags = (spec.includes ?? []).map(i => `-I${q(resolve(srcDir, i))}`);
 +  // Vendored deps that include a system dep's headers (zlib.h for libarchive,
-+  // libspng and lsquic; lshpack.h for lsquic) find them here, after their own.
++  // libspng and lsquic) find them here, after their own.
 +  const systemPrefix = systemDepsPrefix();
 +  if (systemPrefix !== undefined) {
 +    const dir = resolve(systemPrefix, "include");
