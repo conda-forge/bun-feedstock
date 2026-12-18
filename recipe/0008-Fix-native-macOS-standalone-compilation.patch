@@ -1,0 +1,19 @@
+From: conda-forge bun feedstock
+Subject: Apply the __DATA_DIRTY segment rename to native Darwin links
+
+Downstream adaptation of https://github.com/oven-sh/bun/pull/40109
+Upstream issue: https://github.com/oven-sh/bun/issues/40107
+
+--- a/scripts/build/flags.ts
++++ b/scripts/build/flags.ts
+@@ -1068,8 +1068,8 @@
+     // holds a single 8-byte JSC::SourceProfiler hook and is only meaningful
+     // as a dyld-shared-cache page-grouping hint, which executables don't use.
+     flag: "-Wl,-rename_segment,__DATA_DIRTY,__DATA",
+-    when: c => c.darwin && c.crossTarget !== undefined,
+-    desc: "macOS cross-link: keep __BUN as the last content segment so `bun build --compile` can grow it",
++    when: c => c.darwin,
++    desc: "macOS link: keep __BUN as the last content segment so `bun build --compile` can grow it",
+   },
+   {
+     // Identical-code folding, on top of -dead_strip: dead_strip removes
