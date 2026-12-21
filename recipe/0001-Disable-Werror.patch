@@ -1,4 +1,4 @@
-From ff3fc2e66e8b7a95215b28f98634952edc75068f Mon Sep 17 00:00:00 2001
+From a39c0829b54793eaadcda351b946517004be3234 Mon Sep 17 00:00:00 2001
 From: Julia Haag <julia.haag@quantco.com>
 Date: Thu, 8 Oct 2026 13:14:31 +0200
 Subject: [PATCH 1/7] Disable -Werror
@@ -8,10 +8,10 @@ Subject: [PATCH 1/7] Disable -Werror
  1 file changed, 1 deletion(-)
 
 diff --git a/scripts/build/flags.ts b/scripts/build/flags.ts
-index 5b322de84f5..021a4cee863 100644
+index e18966971..5e955606a 100644
 --- a/scripts/build/flags.ts
 +++ b/scripts/build/flags.ts
-@@ -751,7 +751,6 @@ export const bunOnlyFlags: Flag[] = [
+@@ -833,7 +833,6 @@ export const bunOnlyFlags: Flag[] = [
        "-Wno-c++23-lambda-attributes",
        "-Wno-nullability-completeness",
        "-Wno-character-conversion",
@@ -19,3 +19,6 @@ index 5b322de84f5..021a4cee863 100644
      ],
      when: c => c.unix,
      desc: "Treat most warnings as errors; suppress known-noisy ones",
+-- 
+2.53.0
+

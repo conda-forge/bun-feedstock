@@ -1,51 +1,32 @@
-From af10fe8a912a0e3af462b6a5fe1251871ebf89a1 Mon Sep 17 00:00:00 2001
+From dfd91f1e9fbf96a968f83bce36985eb4c3ad515c Mon Sep 17 00:00:00 2001
 From: Pavel Zwerschke <pavel.zwerschke@quantco.com>
 Date: Thu, 15 Oct 2026 12:13:21 +0200
 Subject: [PATCH 6/7] Allow linking selected dependencies from the system
 
-Rebased onto bun 1.4.4 for conda-forge by Klaus Zimmermann: ls-hpack is
-no longer offered as a system dependency, and the lsquic/lsqpack changes
-that supported it are dropped. bun 1.4.4 compiles its own sources, lsquic
-and lsqpack against lsxpack_header.h with LSXPACK_MAX_STRLEN=UINT32_MAX,
-which widens the length fields of struct lsxpack_header, so a libls-hpack
-built with the default UINT16_MAX (as conda-forge's is) would not be
-ABI-compatible.
+Rebased onto bun 1.5.0 for conda-forge: bun 1.5.0 has its own Rust
+implementations of brotli, zlib, deflate, zstd, webp, jpeg, png, hpack
+and archive in src/, so only highway and sqlite are left to take from
+the system.
 ---
- scripts/build/source.ts | 92 +++++++++++++++++++++++++++++++++++++++++
- 1 file changed, 92 insertions(+)
+ scripts/build/source.ts | 68 +++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 68 insertions(+)
 
 diff --git a/scripts/build/source.ts b/scripts/build/source.ts
-index ee3163e9f42..fa1937d3b9e 100644
+index bfb582287..f64fe4187 100644
 --- a/scripts/build/source.ts
 +++ b/scripts/build/source.ts
-@@ -791,6 +791,86 @@ export function depSource(cfg: Config, dep: Dependency): Source {
+@@ -604,6 +604,70 @@ export function depSource(cfg: Config, dep: Dependency): Source {
    };
  }
  
 +/**
 + * Shared libraries each dep can be replaced with when it is taken from the
 + * system instead of being fetched and built. Only deps without functional
-+ * patches are listed here. lshpack is not: bun, lsquic and lsqpack build
-+ * against lsxpack_header.h with LSXPACK_MAX_STRLEN=UINT32_MAX (lshpack.ts
-+ * lsxpackDefines), which changes the layout of struct lsxpack_header, so a
-+ * libls-hpack built with the default UINT16_MAX is not ABI-compatible.
++ * patches are listed here.
 + */
 +const SYSTEM_DEP_LIBS: Record<string, string[]> = {
-+  brotli: ["brotlienc", "brotlidec", "brotlicommon"],
-+  hdrhistogram: ["hdr_histogram"],
 +  highway: ["hwy"],
-+  libdeflate: ["deflate"],
-+  "libjpeg-turbo": ["turbojpeg"],
-+  libwebp: ["webpdemux", "webpmux", "webp", "sharpyuv"],
 +  sqlite: ["sqlite3"],
-+  zlib: ["z"],
-+  zstd: ["zstd"],
-+};
-+
-+/** Windows import library names that differ from the ones above. */
-+const SYSTEM_DEP_LIBS_WINDOWS: Record<string, string[]> = {
-+  libwebp: ["libwebpdemux", "libwebpmux", "libwebp", "libsharpyuv"],
-+  zlib: ["zlib"],
 +};
 +
 +/**
@@ -84,7 +65,7 @@ index ee3163e9f42..fa1937d3b9e 100644
 +  let libs: string[];
 +  if (cfg.windows) {
 +    // import libraries: <prefix>/lib/<name>.lib
-+    libs = (SYSTEM_DEP_LIBS_WINDOWS[dep.name] ?? libNames).map(l => resolve(prefix, "lib", `${l}.lib`));
++    libs = libNames.map(l => resolve(prefix, "lib", `${l}.lib`));
 +    defines.push(...(SYSTEM_DEP_DEFINES_WINDOWS[dep.name] ?? []));
 +  } else {
 +    const ext = cfg.darwin ? ".dylib" : ".so";
@@ -96,16 +77,16 @@ index ee3163e9f42..fa1937d3b9e 100644
 +    objects: [],
 +    includes: [resolve(prefix, "include")],
 +    defines,
-+    sources: [],
 +    outputs: [],
++    generatedHeaders: [],
 +    checks: [],
 +  };
 +}
 +
  /**
-  * Resolve a dependency: emit ninja rules for fetch → configure → build,
+  * Resolve a dependency: emit edges for fetch → build,
   * return absolute paths for linking.
-@@ -808,6 +888,10 @@ export function resolveDep(
+@@ -621,6 +685,10 @@ export function resolveDep(
      return null;
    }
  
@@ -114,20 +95,8 @@ index ee3163e9f42..fa1937d3b9e 100644
 +  }
 +
    const source = depSource(cfg, dep);
+   if (source.kind === "prebuilt" && source.contentsDecideGraph) n.followsFrom(prebuiltStamp(cfg, dep.name, source));
    const buildSpec = dep.build(cfg);
-   const provides = dep.provides(cfg);
-@@ -1558,6 +1642,14 @@ function emitDirect(
-   }
- 
-   const incFlags = (spec.includes ?? []).map(i => `-I${q(resolve(srcDir, i))}`);
-+  // Vendored deps that include a system dep's headers (zlib.h for libarchive,
-+  // libspng and lsquic) find them here, after their own.
-+  const systemPrefix = systemDepsPrefix();
-+  if (systemPrefix !== undefined) {
-+    const dir = resolve(systemPrefix, "include");
-+    // clang-cl only takes -idirafter as a driver flag passed through /clang:
-+    incFlags.push(cfg.windows ? q(`/clang:-idirafter${dir}`) : `-idirafter${q(dir)}`);
-+  }
-   const defFlags = Object.entries(spec.defines ?? {}).map(([k, v]) => defineFlag(k, v));
-   const libFlags = [...baseFlags, ...picFlags, ...incFlags, ...defFlags, ...(spec.cflags ?? [])];
- 
+-- 
+2.53.0
+
