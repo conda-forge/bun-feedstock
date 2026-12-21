@@ -1,5 +1,5 @@
 context:
-  version: "1.4.5"
+  version: "1.5.0"
   # the nightly bun pins in rust-toolchain.toml, as packaged on
   # conda-forge/label/rust_dev. Later nightlies (from 2026-09-24) drop the
   # allocator_api feature bun's crates enable, and stable 1.99 lacks
@@ -12,7 +12,7 @@ package:
 
 source:
   - url: https://github.com/oven-sh/bun/archive/refs/tags/bun-v${{ version }}.tar.gz
-    sha256: 118dc25c12ec4ef3d95b597866a477079e170a071c79ccebca90954e05b0215e
+    sha256: be9dd039f54e742b026598a6e2a7de29cdf6760505301261b61b94edd3f07355
     patches:
       - 0001-Disable-Werror.patch
       - 0002-Don-t-statically-link-libstdc-and-libgcc.patch
