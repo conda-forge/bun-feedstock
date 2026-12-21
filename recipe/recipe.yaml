@@ -1,10 +1,8 @@
 context:
-  version: "1.4.5"
-  # the nightly bun pins in rust-toolchain.toml, as packaged on
-  # conda-forge/label/rust_dev. Later nightlies (from 2026-09-24) drop the
-  # allocator_api feature bun's crates enable, and stable 1.99 lacks
-  # core::mem::type_info::of, so only this one builds bun.
-  rust_nightly: "1.100.0.dev20260915"
+  version: "1.5.0"
+  # bun pins nightly-2026-11-14 in rust-toolchain.toml. conda-forge/label/rust_dev
+  # has no package of it, so this is the nightly of the day before.
+  rust_nightly: "1.102.0.dev20261113"
 
 package:
   name: bun
@@ -12,7 +10,7 @@ package:
 
 source:
   - url: https://github.com/oven-sh/bun/archive/refs/tags/bun-v${{ version }}.tar.gz
-    sha256: 118dc25c12ec4ef3d95b597866a477079e170a071c79ccebca90954e05b0215e
+    sha256: be9dd039f54e742b026598a6e2a7de29cdf6760505301261b61b94edd3f07355
     patches:
       - 0001-Disable-Werror.patch
       - 0002-Don-t-statically-link-libstdc-and-libgcc.patch
@@ -21,31 +19,30 @@ source:
       - 0005-Use-the-macOS-SDK-from-the-conda-build-environment.patch
       - 0006-Allow-linking-selected-dependencies-from-the-system.patch
       - 0007-Set-the-build-revision-to-a-placeholder.patch
-      - 0008-Turn-on-bun-lint-in-release-builds.patch
   - if: build_platform == "osx-64"
     then:
       url: https://github.com/oven-sh/bun/releases/download/bun-v${{ version }}/bun-darwin-x64.zip
-      sha256: a4972e778cce4b6a194d7d289f326aa61576d71d80b7a53e9da2f3739566e5fd
+      sha256: 02fc11bf84ae4fc0ff8b63e744f4e25599a277109e144f65b0e2f491bc9e29d5
       target_directory: bun.native
   - if: build_platform == "osx-arm64"
     then:
       url: https://github.com/oven-sh/bun/releases/download/bun-v${{ version }}/bun-darwin-aarch64.zip
-      sha256: b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609cd10
+      sha256: f194c2c97c18cf3b1e55b5be86bcc6f31d8fb614e196da266986df44027e6e67
       target_directory: bun.native
   - if: build_platform == "linux-aarch64"
     then:
       url: https://github.com/oven-sh/bun/releases/download/bun-v${{ version }}/bun-linux-aarch64.zip
-      sha256: 18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84
+      sha256: 24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159
       target_directory: bun.native
   - if: build_platform == "linux-64"
     then:
       url: https://github.com/oven-sh/bun/releases/download/bun-v${{ version }}/bun-linux-x64-baseline.zip
-      sha256: dcb23a18a1c2fff12d57bcef696dbbb42eb67fde29f43816ecb595459a24c463
+      sha256: 95e57eecbe15d4570b0353bad0e9eee33656c8a4e533aee867781adbe2da701d
       target_directory: bun.native
   - if: build_platform == "win-64"
     then:
       url: https://github.com/oven-sh/bun/releases/download/bun-v${{ version }}/bun-windows-x64.zip
-      sha256: 815ab45ec7f549abf87e6869584b506eab088e24225683957b7e150b47d6de30
+      sha256: a0d14cdac6a3b97cb232fa0786fd371f2634241067e3e6b7f0ed73dcb3054511
       target_directory: bun.native
   # simdutf is statically linked via the prebuilt WebKit, which doesn't ship its license
   - url: https://raw.githubusercontent.com/simdutf/simdutf/refs/heads/master/LICENSE-MIT
@@ -56,7 +53,7 @@ source:
     file_name: simdutf-LICENSE-APACHE
 
 build:
-  number: 3
+  number: 0
   skip:
     - target_platform == "osx-64"
     - target_platform == "linux-aarch64"
@@ -103,9 +100,9 @@ requirements:
         - clang 23.*
         - lld 23.*
         - llvm-tools 23.*
-    - if: x86_64
+    - if: win
       then:
-        # x64 assembly of the vendored libjpeg-turbo and, on Windows, BoringSSL
+        # x64 assembly of BoringSSL
         - nasm
     - ninja
     - perl
@@ -113,19 +110,7 @@ requirements:
   host:
     # unpatched upstream dependencies, used instead of the vendored copies
     # (see BUN_SYSTEM_DEPS in build.sh and build.bat)
-    # headers of libbrotli{common,dec,enc}
-    - brotli
-    - hdrhistogram-c
-    - libdeflate
     - libhwy
-    - libwebp-base
-    # ls-hpack stays vendored: bun needs it built with
-    # LSXPACK_MAX_STRLEN=UINT32_MAX, which changes the ABI of
-    # struct lsxpack_header (see build.sh)
-    # libjpeg-turbo stays vendored: bun needs its own patch to it, which adds
-    # tj3BunCompletedWithWarning() (see build.sh)
-    - zlib
-    - zstd
     - if: not osx
       then:
         # on macOS, bun loads the system's libsqlite3 at runtime

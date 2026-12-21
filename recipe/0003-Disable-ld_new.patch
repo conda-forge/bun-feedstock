@@ -1,4 +1,4 @@
-From 2a3a4664d434bcddbf1ee1acd3eaa39c9d9b2111 Mon Sep 17 00:00:00 2001
+From d3513298cbaacb7dac573a7b3b7cda8699bd5715 Mon Sep 17 00:00:00 2001
 From: Julia Haag <julia.haag@quantco.com>
 Date: Thu, 8 Oct 2026 13:14:41 +0200
 Subject: [PATCH 3/7] Disable -ld_new
@@ -8,10 +8,10 @@ Subject: [PATCH 3/7] Disable -ld_new
  1 file changed, 2 insertions(+), 1 deletion(-)
 
 diff --git a/scripts/build/flags.ts b/scripts/build/flags.ts
-index 95e35d9ed6d..13e00268f4b 100644
+index 47c75319f..f27cb81f0 100644
 --- a/scripts/build/flags.ts
 +++ b/scripts/build/flags.ts
-@@ -1159,7 +1159,8 @@ export const linkerFlags: Flag[] = [
+@@ -1272,7 +1272,8 @@ export const linkerFlags: Flag[] = [
      // understood) when Apple's ld driver does the link. ld64.lld (the
      // cross-link path) parses it as `-l d_new` and fails.
      flag: "-Wl,-ld_new",
@@ -21,3 +21,6 @@ index 95e35d9ed6d..13e00268f4b 100644
      desc: "Use new Apple linker (native darwin links only)",
    },
    {
+-- 
+2.53.0
+
