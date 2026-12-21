@@ -222,6 +222,7 @@ Feedstock Maintainers
 =====================
 
 * [@I-Al-Istannen](https://github.com/I-Al-Istannen/)
+* [@claydugo](https://github.com/claydugo/)
 * [@pavelzw](https://github.com/pavelzw/)
 * [@xhochy](https://github.com/xhochy/)
 * [@zklaus](https://github.com/zklaus/)

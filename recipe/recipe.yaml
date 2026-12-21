@@ -1,10 +1,8 @@
 context:
-  version: "1.4.5"
-  # the nightly bun pins in rust-toolchain.toml, as packaged on
-  # conda-forge/label/rust_dev. Later nightlies (from 2026-09-24) drop the
-  # allocator_api feature bun's crates enable, and stable 1.99 lacks
-  # core::mem::type_info::of, so only this one builds bun.
-  rust_nightly: "1.100.0.dev20260915"
+  version: "1.5.0"
+  # bun pins nightly-2026-11-14 in rust-toolchain.toml. conda-forge/label/rust_dev
+  # has no package of it, so this is the nightly of the day before.
+  rust_nightly: "1.102.0.dev20261113"
 
 package:
   name: bun
@@ -12,7 +10,7 @@ package:
 
 source:
   - url: https://github.com/oven-sh/bun/archive/refs/tags/bun-v${{ version }}.tar.gz
-    sha256: 118dc25c12ec4ef3d95b597866a477079e170a071c79ccebca90954e05b0215e
+    sha256: be9dd039f54e742b026598a6e2a7de29cdf6760505301261b61b94edd3f07355
     patches:
       - 0001-Disable-Werror.patch
       - 0002-Don-t-statically-link-libstdc-and-libgcc.patch
@@ -25,27 +23,27 @@ source:
   - if: build_platform == "osx-64"
     then:
       url: https://github.com/oven-sh/bun/releases/download/bun-v${{ version }}/bun-darwin-x64.zip
-      sha256: a4972e778cce4b6a194d7d289f326aa61576d71d80b7a53e9da2f3739566e5fd
+      sha256: 02fc11bf84ae4fc0ff8b63e744f4e25599a277109e144f65b0e2f491bc9e29d5
       target_directory: bun.native
   - if: build_platform == "osx-arm64"
     then:
       url: https://github.com/oven-sh/bun/releases/download/bun-v${{ version }}/bun-darwin-aarch64.zip
-      sha256: b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609cd10
+      sha256: f194c2c97c18cf3b1e55b5be86bcc6f31d8fb614e196da266986df44027e6e67
       target_directory: bun.native
   - if: build_platform == "linux-aarch64"
     then:
       url: https://github.com/oven-sh/bun/releases/download/bun-v${{ version }}/bun-linux-aarch64.zip
-      sha256: 18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84
+      sha256: 24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159
       target_directory: bun.native
   - if: build_platform == "linux-64"
     then:
       url: https://github.com/oven-sh/bun/releases/download/bun-v${{ version }}/bun-linux-x64-baseline.zip
-      sha256: dcb23a18a1c2fff12d57bcef696dbbb42eb67fde29f43816ecb595459a24c463
+      sha256: 95e57eecbe15d4570b0353bad0e9eee33656c8a4e533aee867781adbe2da701d
       target_directory: bun.native
   - if: build_platform == "win-64"
     then:
       url: https://github.com/oven-sh/bun/releases/download/bun-v${{ version }}/bun-windows-x64.zip
-      sha256: 815ab45ec7f549abf87e6869584b506eab088e24225683957b7e150b47d6de30
+      sha256: a0d14cdac6a3b97cb232fa0786fd371f2634241067e3e6b7f0ed73dcb3054511
       target_directory: bun.native
   # simdutf is statically linked via the prebuilt WebKit, which doesn't ship its license
   - url: https://raw.githubusercontent.com/simdutf/simdutf/refs/heads/master/LICENSE-MIT
@@ -54,9 +52,40 @@ source:
   - url: https://raw.githubusercontent.com/simdutf/simdutf/refs/heads/master/LICENSE-APACHE
     sha256: 3d34610fc6b5e1b0bfe4e2f36171c2d62c28ef05cb8d704f5a0073be41a43b3d
     file_name: simdutf-LICENSE-APACHE
+  # bun 1.5.0 ports parts of these libraries into its own code (LICENSE.md)
+  - url: https://raw.githubusercontent.com/facebook/zstd/refs/tags/v1.6.0/LICENSE
+    sha256: 7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8
+    file_name: zstd-LICENSE
+  - url: https://raw.githubusercontent.com/zlib-ng/zlib-ng/refs/tags/2.3.3/LICENSE.md
+    sha256: 6c9f0d975b41afaa34d22f55bb8986ce69e5cb7ad327cb2b28820cd425edf5ee
+    file_name: zlib-ng-LICENSE.md
+  - url: https://raw.githubusercontent.com/ebiggers/libdeflate/refs/tags/v1.27/COPYING
+    sha256: 4ad69099cb4374836fd27583d9991e2838cd86b6e4666ab26b2d32582c91e73a
+    file_name: libdeflate-COPYING
+  - url: https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/refs/tags/3.2.2/LICENSE.md
+    sha256: ba6bceebcba0fdd35488477c2cca8c4632ce82c74dbfbc87d886ce6fc4433579
+    file_name: libjpeg-turbo-LICENSE.md
+  - url: https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/refs/tags/3.2.2/README.ijg
+    sha256: 357a81da5557c265bee5306722ca22836ce79b1e0a6486c58023873fa6ce7233
+    file_name: libjpeg-turbo-README.ijg
+  - url: https://raw.githubusercontent.com/randy408/libspng/refs/tags/v0.7.4/LICENSE
+    sha256: 0622b0794d0fecde47d743f1bb70a03e6fdf082be8e71f39de672ed995d96ff9
+    file_name: libspng-LICENSE
+  - url: https://raw.githubusercontent.com/webmproject/libwebp/refs/tags/v1.6.0/COPYING
+    sha256: 5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf
+    file_name: libwebp-COPYING
+  - url: https://raw.githubusercontent.com/litespeedtech/ls-hpack/refs/tags/v2.4.0/LICENSE
+    sha256: bf66df64b9819a4f2b7093332e35111f16a1c013180b2c30dd456f682a9c63fd
+    file_name: ls-hpack-LICENSE
+  - url: https://raw.githubusercontent.com/libarchive/libarchive/refs/tags/v3.8.11/COPYING
+    sha256: 30e556b3959e3985d66efefec5eaac51d4995053caa1d3cffe6eb916f146f229
+    file_name: libarchive-COPYING
+  - url: https://raw.githubusercontent.com/google/brotli/refs/tags/v1.2.1/LICENSE
+    sha256: 3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94
+    file_name: brotli-LICENSE
 
 build:
-  number: 1
+  number: 0
 
 requirements:
   build:
@@ -97,9 +126,7 @@ requirements:
         - clang 23.*
         - lld 23.*
         - llvm-tools 23.*
-    - if: x86_64
-      then:
-        # x64 assembly of the vendored libjpeg-turbo and, on Windows, BoringSSL
+        # x64 assembly of BoringSSL
         - nasm
     - ninja
     - perl
@@ -107,19 +134,7 @@ requirements:
   host:
     # unpatched upstream dependencies, used instead of the vendored copies
     # (see BUN_SYSTEM_DEPS in build.sh and build.bat)
-    # headers of libbrotli{common,dec,enc}
-    - brotli
-    - hdrhistogram-c
-    - libdeflate
     - libhwy
-    - libwebp-base
-    # ls-hpack stays vendored: bun needs it built with
-    # LSXPACK_MAX_STRLEN=UINT32_MAX, which changes the ABI of
-    # struct lsxpack_header (see build.sh)
-    # libjpeg-turbo stays vendored: bun needs its own patch to it, which adds
-    # tj3BunCompletedWithWarning() (see build.sh)
-    - zlib
-    - zstd
     - if: not osx
       then:
         # on macOS, bun loads the system's libsqlite3 at runtime
@@ -165,6 +180,16 @@ about:
     - src/clap/LICENSE
     - simdutf-LICENSE-MIT
     - simdutf-LICENSE-APACHE
+    - zstd-LICENSE
+    - zlib-ng-LICENSE.md
+    - libdeflate-COPYING
+    - libjpeg-turbo-LICENSE.md
+    - libjpeg-turbo-README.ijg
+    - libspng-LICENSE
+    - libwebp-COPYING
+    - ls-hpack-LICENSE
+    - libarchive-COPYING
+    - brotli-LICENSE
     # Rust crate licenses, generated by cargo-bundle-licenses in build.sh
     - THIRDPARTY.yml
     # licenses of the statically linked vendored C/C++ dependencies,
@@ -178,3 +203,4 @@ extra:
     - pavelzw
     - I-Al-Istannen
     - zklaus
+    - claydugo
